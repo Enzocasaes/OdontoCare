@@ -66,4 +66,11 @@ export const securityStack = [
   },
 ];
 
-export const csrfProtection = csrf({ cookie: true });
+// Configure CSRF cookie for cross-site requests when running in production
+const csrfCookieOptions = {
+  httpOnly: true,
+  sameSite: env.nodeEnv === 'production' ? 'none' : 'lax',
+  secure: env.nodeEnv === 'production',
+};
+
+export const csrfProtection = csrf({ cookie: csrfCookieOptions });
