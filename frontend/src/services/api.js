@@ -3,6 +3,11 @@ import axios from 'axios';
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
 let csrfToken = null;
 
+const isMutatingMethod = (method) => ['post', 'put', 'patch', 'delete'].includes((method || 'get').toLowerCase());
+
+const isCsrfSkippableUrl = (url = '') =>
+  ['/auth/login', '/auth/register', '/auth/forgot-password', '/auth/reset-password', '/csrf-token'].includes(url);
+
 export const api = axios.create({
   baseURL: API_BASE_URL,
   withCredentials: true,
@@ -16,8 +21,8 @@ export const setAuthToken = (token) => {
   }
 };
 
-const loadCsrfToken = async () => {
-  if (csrfToken) return csrfToken;
+const loadCsrfToken = async (forceRefresh = false) => {
+  if (csrfToken && !forceRefresh) return csrfToken;
   const response = await api.get('/csrf-token');
   csrfToken = response.data.csrfToken;
   return csrfToken;
@@ -25,12 +30,13 @@ const loadCsrfToken = async () => {
 
 api.interceptors.request.use(async (config) => {
   const method = (config.method || 'get').toLowerCase();
-  const isMutating = ['post', 'put', 'patch', 'delete'].includes(method);
-  const skipCsrf = ['/auth/login', '/auth/forgot-password', '/auth/reset-password'].includes(config.url);
+  const skipCsrf = isCsrfSkippableUrl(config.url);
 
-  if (isMutating && !skipCsrf) {
+  if (isMutatingMethod(method) && !skipCsrf) {
     const token = await loadCsrfToken();
+    config.headers = config.headers || {};
     config.headers['csrf-token'] = token;
+    config.headers['X-CSRF-Token'] = token;
   }
 
   return config;
@@ -39,7 +45,30 @@ api.interceptors.request.use(async (config) => {
 // Interceptor de resposta para tratar erros de autenticação
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
+    const originalRequest = error.config;
+
+    if (
+      error.response?.status === 403 &&
+      originalRequest &&
+      isMutatingMethod(originalRequest.method) &&
+      !isCsrfSkippableUrl(originalRequest.url) &&
+      !originalRequest._csrfRetry
+    ) {
+      originalRequest._csrfRetry = true;
+      csrfToken = null;
+
+      try {
+        const token = await loadCsrfToken(true);
+        originalRequest.headers = originalRequest.headers || {};
+        originalRequest.headers['csrf-token'] = token;
+        originalRequest.headers['X-CSRF-Token'] = token;
+        return api.request(originalRequest);
+      } catch {
+        return Promise.reject(error);
+      }
+    }
+
     // Se receber 401, limpa o token e redireciona para login
     if (error.response?.status === 401) {
       localStorage.removeItem('odontocare_token');
