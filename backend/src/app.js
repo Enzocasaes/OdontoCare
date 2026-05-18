@@ -8,6 +8,8 @@ const shouldSkipCsrf = (path) =>
 
 export const app = express();
 
+app.set('trust proxy', true);
+
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(securityStack);
