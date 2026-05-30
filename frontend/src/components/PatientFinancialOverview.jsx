@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import api from '../services/api';
+import { ConfirmDialog } from './ConfirmDialog';
+import { openSuccess, openError } from './dialogHelpers';
 
 /**
  * Componente de Resumo Financeiro do Paciente
@@ -13,6 +15,10 @@ export function PatientFinancialOverview({ patientId }) {
   const [treatments, setTreatments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [dialogTitle, setDialogTitle] = useState('');
+  const [dialogMessage, setDialogMessage] = useState('');
+  const [dialogTone, setDialogTone] = useState('neutral');
 
   useEffect(() => {
     loadFinancialData();
@@ -43,10 +49,10 @@ export function PatientFinancialOverview({ patientId }) {
       
       // Recarregar dados após pagamento
       loadFinancialData();
-      alert('Pagamento registrado com sucesso!');
+      openSuccess(setDialogTitle, setDialogMessage, setDialogTone, setDialogOpen, 'Pagamento registrado com sucesso!');
     } catch (err) {
       const errorMsg = err.response?.data?.message || err.message || 'Erro ao registrar pagamento';
-      alert('Erro: ' + errorMsg);
+      openError(setDialogTitle, setDialogMessage, setDialogTone, setDialogOpen, errorMsg);
     }
   };
 
@@ -203,6 +209,7 @@ export function PatientFinancialOverview({ patientId }) {
         )}
       </div>
     </div>
+    <ConfirmDialog open={dialogOpen} title={dialogTitle} description={dialogMessage} tone={dialogTone} showCancel={false} confirmLabel="OK" onConfirm={() => setDialogOpen(false)} onCancel={() => setDialogOpen(false)} />
   );
 }
 
@@ -266,6 +273,10 @@ export function CreateTreatmentForm({ patientId, onSuccess }) {
     observations: ''
   });
   const [loading, setLoading] = useState(false);
+  const [dialogOpenLocal, setDialogOpenLocal] = useState(false);
+  const [dialogTitleLocal, setDialogTitleLocal] = useState('');
+  const [dialogMessageLocal, setDialogMessageLocal] = useState('');
+  const [dialogToneLocal, setDialogToneLocal] = useState('neutral');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -279,7 +290,7 @@ export function CreateTreatmentForm({ patientId, onSuccess }) {
         installments: parseInt(formData.installments)
       });
 
-      alert('Tratamento criado com sucesso!');
+      openSuccess(setDialogTitleLocal, setDialogMessageLocal, setDialogToneLocal, setDialogOpenLocal, 'Tratamento criado com sucesso!');
       onSuccess && onSuccess();
       // Limpar form
       setFormData({
@@ -291,13 +302,14 @@ export function CreateTreatmentForm({ patientId, onSuccess }) {
       });
     } catch (err) {
       const errorMsg = err.response?.data?.message || err.message || 'Erro ao criar tratamento';
-      alert('Erro: ' + errorMsg);
+      openError(setDialogTitleLocal, setDialogMessageLocal, setDialogToneLocal, setDialogOpenLocal, errorMsg);
     } finally {
       setLoading(false);
     }
   };
 
   return (
+    <>
     <form onSubmit={handleSubmit} className="bg-white rounded-lg shadow p-6 space-y-4">
       <h3 className="text-xl font-bold text-gray-900">Novo Tratamento</h3>
 
@@ -390,7 +402,9 @@ export function CreateTreatmentForm({ patientId, onSuccess }) {
       >
         {loading ? 'Criando...' : 'Criar Tratamento'}
       </button>
-    </form>
+      </form>
+      <ConfirmDialog open={dialogOpenLocal} title={dialogTitleLocal} description={dialogMessageLocal} tone={dialogToneLocal} showCancel={false} confirmLabel="OK" onConfirm={() => setDialogOpenLocal(false)} onCancel={() => setDialogOpenLocal(false)} />
+      </>
   );
 }
 

@@ -6,6 +6,7 @@ import { ClinicalRecordForm, ClinicalRecordList } from './ClinicalRecord';
 import { Odontogram } from './Odontogram';
 import { AttachmentUpload, AttachmentList } from './Attachments';
 import { PatientFinancialOverview, CreateTreatmentForm } from '../../components/PatientFinancialOverview';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 
 export function PatientRecordsPage() {
   const { patientId } = useParams();
@@ -19,6 +20,7 @@ export function PatientRecordsPage() {
   const [editingRecord, setEditingRecord] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [deleteDialog, setDeleteDialog] = useState(null);
 
   useEffect(() => {
     loadPatientData();
@@ -101,17 +103,7 @@ export function PatientRecordsPage() {
   };
 
   const handleDeleteRecord = async (recordId) => {
-    if (!window.confirm('Deseja deletar esta ficha clínica?')) return;
-
-    try {
-      setIsLoading(true);
-      await api.delete(`/clinical-records/${recordId}`);
-      await loadClinicalRecords();
-    } catch (err) {
-      setError(err.response?.data?.message || 'Erro ao deletar ficha clínica');
-    } finally {
-      setIsLoading(false);
-    }
+    setDeleteDialog({ kind: 'record', id: recordId });
   };
 
   const handleCreateOdontogram = async () => {
@@ -144,14 +136,36 @@ export function PatientRecordsPage() {
   };
 
   const handleDeleteAttachment = async (attachmentId) => {
-    if (!window.confirm('Deseja deletar este arquivo?')) return;
+    setDeleteDialog({ kind: 'attachment', id: attachmentId });
+  };
+
+  const closeDeleteDialog = () => {
+    if (isLoading) {
+      return;
+    }
+
+    setDeleteDialog(null);
+  };
+
+  const confirmDeleteDialog = async () => {
+    if (!deleteDialog) return;
 
     try {
       setIsLoading(true);
-      await api.delete(`/attachments/${attachmentId}`);
-      await loadAttachments();
+
+      if (deleteDialog.kind === 'record') {
+        await api.delete(`/clinical-records/${deleteDialog.id}`);
+        await loadClinicalRecords();
+      }
+
+      if (deleteDialog.kind === 'attachment') {
+        await api.delete(`/attachments/${deleteDialog.id}`);
+        await loadAttachments();
+      }
+
+      setDeleteDialog(null);
     } catch (err) {
-      setError(err.response?.data?.message || 'Erro ao deletar arquivo');
+      setError(err.response?.data?.message || 'Erro ao deletar item');
     } finally {
       setIsLoading(false);
     }
@@ -258,6 +272,30 @@ export function PatientRecordsPage() {
                   <div className="rounded-lg border border-gray-200 p-5 shadow-sm">
                     <div className="mb-4 flex items-center justify-between gap-3">
                       <div>
+
+                      <ConfirmDialog
+                        open={Boolean(deleteDialog)}
+                        title={deleteDialog?.kind === 'attachment' ? 'Excluir arquivo' : 'Excluir ficha clínica'}
+                        description={deleteDialog?.kind === 'attachment'
+                          ? 'Essa ação é permanente e remove o arquivo do sistema.'
+                          : 'Essa ação é permanente e remove a ficha clínica do paciente.'}
+                        confirmLabel={isLoading ? 'Excluindo...' : 'Confirmar exclusão'}
+                        cancelLabel="Cancelar"
+                        confirmDisabled={isLoading}
+                        onConfirm={confirmDeleteDialog}
+                        onCancel={closeDeleteDialog}
+                      >
+                        {deleteDialog && (
+                          <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200">
+                            <p className="font-semibold">
+                              {deleteDialog.kind === 'attachment'
+                                ? attachments.find((item) => item.id === deleteDialog.id)?.originalName || 'Arquivo selecionado'
+                                : clinicalRecords.find((item) => item.id === deleteDialog.id)?.diagnosis || 'Ficha clínica selecionada'}
+                            </p>
+                            <p>ID: {deleteDialog.id}</p>
+                          </div>
+                        )}
+                      </ConfirmDialog>
                         <p className="text-sm font-semibold text-gray-500">Anamnese mais recente</p>
                         <h3 className="text-lg font-bold text-gray-900">Versão {anamneses[0].version}</h3>
                       </div>
