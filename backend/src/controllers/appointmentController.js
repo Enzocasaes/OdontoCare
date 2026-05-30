@@ -15,6 +15,13 @@ export class AppointmentController {
     res.json(appointment);
   });
 
+  delete = asyncHandler(async (req, res) => {
+    console.log('Received delete appointment', req.params.id, 'user', req.user?.id);
+    await this.appointmentService.deleteAppointment(req.params.id, req.user?.clinicId, req.user?.id);
+    console.log('Appointment deleted:', req.params.id);
+    res.status(204).send();
+  });
+
   listByPeriod = asyncHandler(async (req, res) => {
     const appointments = await this.appointmentService.listByPeriod(req.query.startAt, req.query.endAt, req.user?.clinicId);
     res.json(appointments);

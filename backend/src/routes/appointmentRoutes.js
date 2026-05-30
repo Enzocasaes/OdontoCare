@@ -10,5 +10,6 @@ router.get('/today', container.appointmentController.listToday);
 router.get('/:id', container.appointmentController.getById);
 router.post('/', validate(appointmentCreateSchema), container.appointmentController.create);
 router.patch('/:id/status', validate(appointmentStatusSchema), container.appointmentController.updateStatus);
+router.delete('/:id', container.appointmentController.delete);
 
 export default router;

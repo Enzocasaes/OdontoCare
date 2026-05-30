@@ -12,6 +12,7 @@ export class AppointmentService {
       throw new ApiError(400, 'Horário de início deve ser anterior ao horário de término');
     }
 
+    const amount = payload.amount ?? null;
     const appointmentData = { ...payload };
     delete appointmentData.amount;
     const appointment = await this.appointmentRepository.create({
@@ -26,7 +27,7 @@ export class AppointmentService {
         action: 'APPOINTMENT_CREATED',
         entity: 'Appointment',
         entityId: appointment.id,
-        metadata: { status: appointment.status, amount: amount || null },
+        metadata: { status: appointment.status, amount },
       });
     }
 
@@ -52,6 +53,49 @@ export class AppointmentService {
     }
 
     return appointment;
+  }
+
+  async deleteAppointment(id, clinicId, actorId) {
+    // Find appointment first to provide clear 404 vs 403 semantics
+    const appointment = await this.appointmentRepository.findById(id);
+
+    // Diagnostic logging for debug in production
+    try {
+      console.log('Delete appointment check:', { id, requestedClinicId: clinicId, actorId, appointmentClinicId: appointment?.clinicId });
+    } catch (e) {
+      // ignore logging failure
+    }
+
+    if (!appointment) {
+      throw new ApiError(404, 'Agendamento não encontrado');
+    }
+
+    // Authorization: ensure appointment belongs to user's clinic
+    if (clinicId && appointment.clinicId !== clinicId) {
+      throw new ApiError(403, 'Você não tem permissão para excluir este agendamento');
+    }
+
+    // Perform delete and get deleted data
+    const deleted = await this.appointmentRepository.deleteById(id);
+
+    if (actorId) {
+      await this.activityLogRepository.create({
+        clinicId: appointment.clinicId,
+        userId: actorId,
+        action: 'APPOINTMENT_DELETED',
+        entity: 'Appointment',
+        entityId: appointment.id,
+        metadata: {
+          status: appointment.status,
+          patientId: appointment.patientId,
+          dentistId: appointment.dentistId,
+          startAt: appointment.startAt.toISOString(),
+          endAt: appointment.endAt.toISOString(),
+        },
+      });
+    }
+
+    return deleted;
   }
 
   listByPeriod(startAt, endAt, clinicId) {

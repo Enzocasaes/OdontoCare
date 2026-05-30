@@ -1,7 +1,10 @@
 import { useForm } from 'react-hook-form';
+import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { api } from '../../services/api';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { openSuccess, openError } from '../../components/dialogHelpers';
 
 const schema = z.object({
   token: z.string().min(10, 'Informe o token recebido'),
@@ -17,10 +20,19 @@ export const ResetPasswordPage = () => {
   } = useForm({ resolver: zodResolver(schema) });
 
   const onSubmit = async (data) => {
-    await api.post('/auth/reset-password', data);
-    alert('Senha redefinida com sucesso.');
-    reset();
+    try {
+      await api.post('/auth/reset-password', data);
+      openSuccess(setDialogTitle, setDialogMessage, setDialogTone, setDialogOpen, 'Senha redefinida com sucesso.');
+      reset();
+    } catch (err) {
+      openError(setDialogTitle, setDialogMessage, setDialogTone, setDialogOpen, err.response?.data?.message || err.message || 'Erro ao redefinir senha');
+    }
   };
+
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [dialogTitle, setDialogTitle] = useState('');
+  const [dialogMessage, setDialogMessage] = useState('');
+  const [dialogTone, setDialogTone] = useState('neutral');
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4 dark:bg-slate-950">
@@ -41,6 +53,7 @@ export const ResetPasswordPage = () => {
           <button className="w-full rounded-lg bg-cyan-600 py-2 text-white">Atualizar senha</button>
         </div>
       </form>
+      <ConfirmDialog open={dialogOpen} title={dialogTitle} description={dialogMessage} tone={dialogTone} showCancel={false} confirmLabel="OK" onConfirm={() => setDialogOpen(false)} onCancel={() => setDialogOpen(false)} />
     </div>
   );
 };

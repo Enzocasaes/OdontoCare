@@ -4,6 +4,7 @@ import { ArrowLeft, Calendar, FilePlus2, Paperclip, PencilLine, Trash2 } from 'l
 import api from '../../services/api';
 import { maskCPF, maskEmail, maskOnlyLetters, maskPhone } from '../../utils/masks';
 import { AttachmentUpload, AttachmentList } from '../medical-records/Attachments';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 
 const emptyPatientForm = {
   fullName: '',
@@ -37,6 +38,7 @@ export const PatientFormPage = () => {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [deleteDialog, setDeleteDialog] = useState(null);
 
   const pageTitle = useMemo(() => {
     if (isEditing) return 'Editar Paciente';
@@ -168,40 +170,50 @@ export const PatientFormPage = () => {
   };
 
   const handleDeleteAnamnesis = async (anamnesisId) => {
-    if (!window.confirm('Deseja excluir esta anamnese?')) return;
-
-    resetFeedback();
-
-    try {
-      setLoading(true);
-      await api.delete(`/records/anamnesis/${anamnesisId}`);
-      const anamnesisResponse = await api.get(`/records/anamnesis/${patientId}`);
-      setAnamneses(anamnesisResponse.data || []);
-      if (editingAnamnesisId === anamnesisId) {
-        setEditingAnamnesisId(null);
-        setAnamnesisForm(emptyAnamnesisForm);
-      }
-      setMessage('Anamnese excluída com sucesso.');
-    } catch (requestError) {
-      setError(requestError.response?.data?.message || 'Falha ao excluir anamnese');
-    } finally {
-      setLoading(false);
-    }
+    setDeleteDialog({ kind: 'anamnesis', id: anamnesisId });
   };
 
   const handleAttachmentDeleted = async (attachmentId) => {
-    if (!window.confirm('Deseja excluir este anexo?')) return;
+    setDeleteDialog({ kind: 'attachment', id: attachmentId });
+  };
+
+  const closeDeleteDialog = () => {
+    if (loading) {
+      return;
+    }
+
+    setDeleteDialog(null);
+  };
+
+  const confirmDeleteDialog = async () => {
+    if (!deleteDialog) return;
 
     resetFeedback();
 
     try {
       setLoading(true);
-      await api.delete(`/attachments/${attachmentId}`);
-      const attachmentsResponse = await api.get(`/attachments/patient/${patientId}`);
-      setAttachments(attachmentsResponse.data.attachments || []);
-      setMessage('Anexo removido com sucesso.');
+
+      if (deleteDialog.kind === 'anamnesis') {
+        await api.delete(`/records/anamnesis/${deleteDialog.id}`);
+        const anamnesisResponse = await api.get(`/records/anamnesis/${patientId}`);
+        setAnamneses(anamnesisResponse.data || []);
+        if (editingAnamnesisId === deleteDialog.id) {
+          setEditingAnamnesisId(null);
+          setAnamnesisForm(emptyAnamnesisForm);
+        }
+        setMessage('Anamnese excluída com sucesso.');
+      }
+
+      if (deleteDialog.kind === 'attachment') {
+        await api.delete(`/attachments/${deleteDialog.id}`);
+        const attachmentsResponse = await api.get(`/attachments/patient/${patientId}`);
+        setAttachments(attachmentsResponse.data.attachments || []);
+        setMessage('Anexo removido com sucesso.');
+      }
+
+      setDeleteDialog(null);
     } catch (requestError) {
-      setError(requestError.response?.data?.message || 'Falha ao excluir anexo');
+      setError(requestError.response?.data?.message || 'Falha ao excluir item');
     } finally {
       setLoading(false);
     }
@@ -363,6 +375,30 @@ export const PatientFormPage = () => {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-50">Anamnese</h3>
+
+            <ConfirmDialog
+              open={Boolean(deleteDialog)}
+              title={deleteDialog?.kind === 'attachment' ? 'Excluir anexo' : 'Excluir anamnese'}
+              description={deleteDialog?.kind === 'attachment'
+                ? 'Essa ação é permanente e remove o anexo do sistema.'
+                : 'Essa ação é permanente e remove a anamnese do paciente.'}
+              confirmLabel={loading ? 'Excluindo...' : 'Confirmar exclusão'}
+              cancelLabel="Cancelar"
+              confirmDisabled={loading}
+              onConfirm={confirmDeleteDialog}
+              onCancel={closeDeleteDialog}
+            >
+              {deleteDialog && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200">
+                  <p className="font-semibold">
+                    {deleteDialog.kind === 'attachment'
+                      ? attachments.find((item) => item.id === deleteDialog.id)?.originalName || 'Anexo selecionado'
+                      : anamneses.find((item) => item.id === deleteDialog.id)?.notes || 'Anamnese selecionada'}
+                  </p>
+                  <p>ID: {deleteDialog.id}</p>
+                </div>
+              )}
+            </ConfirmDialog>
                 <p className="text-sm text-slate-500">Adicionar, editar ou excluir o histórico clínico.</p>
               </div>
               <FilePlus2 className="text-cyan-600" size={20} />

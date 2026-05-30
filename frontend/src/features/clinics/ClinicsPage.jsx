@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../services/api';
 import { maskCNPJ, maskEmail } from '../../utils/masks';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 
 const initialForm = {
   name: '',
@@ -516,15 +517,19 @@ export const ClinicsPage = () => {
         )}
       </div>
 
-      {deleteTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-900">
-            <h3 className="text-xl font-bold text-rose-700 dark:text-rose-300">Excluir consultório</h3>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-              Essa ação é permanente e remove os vínculos do consultório com seus dados relacionados.
-            </p>
-
-            <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200">
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Excluir consultório"
+        description="Essa ação é permanente e remove os vínculos do consultório com seus dados relacionados."
+        confirmLabel={loading ? 'Excluindo...' : 'Confirmar exclusão'}
+        cancelLabel="Cancelar"
+        confirmDisabled={loading || deleteConfirmValue.trim() !== deleteTarget?.name}
+        onConfirm={deleteClinic}
+        onCancel={closeDeleteDialog}
+      >
+        {deleteTarget && (
+          <>
+            <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200">
               <p className="font-semibold">{deleteTarget.name}</p>
               <p>{deleteTarget.address}</p>
               <p>CNPJ: {formatCnpj(deleteTarget.cnpj)}</p>
@@ -542,28 +547,9 @@ export const ClinicsPage = () => {
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 dark:bg-slate-950"
               />
             </div>
-
-            <div className="mt-5 flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={deleteClinic}
-                disabled={loading || deleteConfirmValue.trim() !== deleteTarget.name}
-                className="rounded-lg bg-rose-600 px-4 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {loading ? 'Excluindo...' : 'Confirmar exclusão'}
-              </button>
-              <button
-                type="button"
-                onClick={closeDeleteDialog}
-                disabled={loading}
-                className="rounded-lg border border-slate-300 px-4 py-2 font-medium dark:border-slate-600"
-              >
-                Cancelar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </ConfirmDialog>
     </section>
   );
 };

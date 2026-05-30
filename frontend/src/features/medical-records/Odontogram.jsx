@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Edit2, Info } from 'lucide-react';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 
 const TOOTH_STATUSES = {
   healthy: { label: 'Hígido', color: '#22c55e', bgColor: '#dcfce7' },
@@ -168,46 +169,30 @@ export function ToothDetailsPanel({ toothNumber, toothData = {}, onClose }) {
   const statusInfo = TOOTH_STATUSES[status];
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg shadow-lg p-6 max-w-sm w-full mx-4">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">
-          Dente {toothNumber}
-        </h3>
-
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Status
-            </label>
-            <div
-              className="w-full px-3 py-2 rounded border-2"
-              style={{
-                backgroundColor: statusInfo.bgColor,
-                borderColor: statusInfo.color,
-                color: statusInfo.color,
-              }}
-            >
-              {statusInfo.label}
-            </div>
+    <ConfirmDialog
+      open={true}
+      title={`Dente ${toothNumber}`}
+      tone="neutral"
+      confirmLabel="Fechar"
+      showCancel={false}
+      onConfirm={onClose}
+      onCancel={onClose}
+    >
+      <div className="space-y-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+          <div className="w-full px-3 py-2 rounded border-2" style={{ backgroundColor: statusInfo.bgColor, borderColor: statusInfo.color, color: statusInfo.color }}>
+            {statusInfo.label}
           </div>
-
-          {toothData.notes && (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Observações
-              </label>
-              <p className="text-gray-700">{toothData.notes}</p>
-            </div>
-          )}
         </div>
 
-        <button
-          onClick={onClose}
-          className="mt-6 w-full bg-gray-200 text-gray-900 py-2 rounded hover:bg-gray-300 font-medium"
-        >
-          Fechar
-        </button>
+        {toothData.notes && (
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Observações</label>
+            <p className="text-gray-700">{toothData.notes}</p>
+          </div>
+        )}
       </div>
-    </div>
+    </ConfirmDialog>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Calendar, Clock, User, DollarSign, FileText, MapPin, Phone, AlertCircle } from 'lucide-react';
 import { api } from '../../services/api';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 
 export const AppointmentDetailPage = () => {
   const { id } = useParams();
@@ -10,6 +11,7 @@ export const AppointmentDetailPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [statusForm, setStatusForm] = useState('');
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
   useEffect(() => {
     const loadAppointment = async () => {
@@ -34,6 +36,24 @@ export const AppointmentDetailPage = () => {
       setAppointment({ ...appointment, status: newStatus });
     } catch (err) {
       setError(err.response?.data?.message || 'Falha ao atualizar status.');
+    }
+  };
+
+  const deleteAppointment = async () => {
+    setShowDeleteDialog(true);
+  };
+
+  const confirmDeleteAppointment = async () => {
+    console.log('Deleting appointment detail', id);
+    try {
+      setError('');
+      await api.delete(`/appointments/${id}`);
+      console.log('Deleted appointment detail', id);
+      navigate('/appointments');
+    } catch (err) {
+      console.error('Delete detail failed', err);
+      setError(err.response?.data?.message || 'Falha ao excluir agendamento.');
+      setShowDeleteDialog(false);
     }
   };
 
@@ -93,12 +113,20 @@ export const AppointmentDetailPage = () => {
           <h2 className="text-2xl font-bold">Detalhamento do Agendamento</h2>
           <p className="text-sm text-slate-500">Consulta com {appointment.dentist.name}</p>
         </header>
-        <button
-          onClick={() => navigate('/appointments')}
-          className="rounded-lg bg-slate-600 px-4 py-2 text-white hover:bg-slate-700"
-        >
-          Voltar
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={deleteAppointment}
+            className="rounded-lg border border-red-300 px-4 py-2 text-red-600 hover:bg-red-50 dark:border-red-800 dark:hover:bg-red-950"
+          >
+            Excluir
+          </button>
+          <button
+            onClick={() => navigate('/appointments')}
+            className="rounded-lg bg-slate-600 px-4 py-2 text-white hover:bg-slate-700"
+          >
+            Voltar
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -266,6 +294,23 @@ export const AppointmentDetailPage = () => {
           </div>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={showDeleteDialog}
+        title="Excluir consulta"
+        description="Essa ação é permanente e remove a consulta do sistema."
+        confirmLabel="Confirmar exclusão"
+        cancelLabel="Cancelar"
+        onConfirm={confirmDeleteAppointment}
+        onCancel={() => setShowDeleteDialog(false)}
+      >
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200">
+          <p className="font-semibold">{appointment.patient.fullName}</p>
+          <p>Dentista: {appointment.dentist.name}</p>
+          <p>Data: {formatDate(appointment.startAt)} às {formatTime(appointment.startAt)}</p>
+          <p>ID: {appointment.id}</p>
+        </div>
+      </ConfirmDialog>
     </section>
   );
 };

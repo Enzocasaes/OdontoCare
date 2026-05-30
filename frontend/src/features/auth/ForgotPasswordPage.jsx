@@ -1,7 +1,10 @@
 import { useForm } from 'react-hook-form';
+import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { api } from '../../services/api';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { openSuccess, openError } from '../../components/dialogHelpers';
 import { maskEmail } from '../../utils/masks';
 
 const schema = z.object({
@@ -17,10 +20,19 @@ export const ForgotPasswordPage = () => {
   } = useForm({ resolver: zodResolver(schema) });
 
   const onSubmit = async (data) => {
-    const response = await api.post('/auth/forgot-password', data);
-    alert(`Token de recuperacao (simulacao): ${response.data.token || 'nao gerado'}`);
-    reset();
+    try {
+      const response = await api.post('/auth/forgot-password', data);
+      openSuccess(setDialogTitle, setDialogMessage, setDialogTone, setDialogOpen, `Token de recuperacao (simulacao): ${response.data.token || 'nao gerado'}`);
+      reset();
+    } catch (err) {
+      openError(setDialogTitle, setDialogMessage, setDialogTone, setDialogOpen, err.response?.data?.message || err.message || 'Erro ao solicitar token');
+    }
   };
+
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [dialogTitle, setDialogTitle] = useState('');
+  const [dialogMessage, setDialogMessage] = useState('');
+  const [dialogTone, setDialogTone] = useState('neutral');
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4">
@@ -36,6 +48,7 @@ export const ForgotPasswordPage = () => {
         {errors.email && <p className="text-xs text-rose-600">{errors.email.message}</p>}
         <button className="mt-4 w-full rounded-lg bg-cyan-600 py-2 text-white">Solicitar token</button>
       </form>
+      <ConfirmDialog open={dialogOpen} title={dialogTitle} description={dialogMessage} tone={dialogTone} showCancel={false} confirmLabel="OK" onConfirm={() => setDialogOpen(false)} onCancel={() => setDialogOpen(false)} />
     </div>
   );
 };
