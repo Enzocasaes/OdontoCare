@@ -91,6 +91,7 @@ export function PatientFinancialOverview({ patientId }) {
   if (error) return <div className="p-4 text-red-600">Erro: {error}</div>;
 
   return (
+    <>
     <div className="space-y-6">
       {/* Resumo Financeiro */}
       <div className="bg-white rounded-lg shadow-md p-6">
@@ -210,6 +211,7 @@ export function PatientFinancialOverview({ patientId }) {
       </div>
     </div>
     <ConfirmDialog open={dialogOpen} title={dialogTitle} description={dialogMessage} tone={dialogTone} showCancel={false} confirmLabel="OK" onConfirm={() => setDialogOpen(false)} onCancel={() => setDialogOpen(false)} />
+    </>
   );
 }
 
